@@ -1,0 +1,588 @@
+/* ==========================================================================
+   Modern & Awesome Stopwatch UI
+   ========================================================================== */
+
+:root {
+  --bg-primary: #0a0f1d;
+  --bg-secondary: #111827;
+  --card-bg: rgba(17, 24, 39, 0.72);
+  --card-border: rgba(255, 255, 255, 0.1);
+  --card-border-glow: rgba(56, 189, 248, 0.25);
+  
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  
+  --primary-accent: #38bdf8;
+  --accent-glow: rgba(56, 189, 248, 0.4);
+  
+  --btn-start-bg: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  --btn-start-glow: rgba(16, 185, 129, 0.35);
+  
+  --btn-stop-bg: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+  --btn-stop-glow: rgba(244, 63, 94, 0.35);
+  
+  --btn-lap-bg: rgba(255, 255, 255, 0.08);
+  --btn-lap-border: rgba(255, 255, 255, 0.14);
+  
+  --btn-reset-bg: rgba(255, 255, 255, 0.06);
+  --btn-reset-border: rgba(255, 255, 255, 0.12);
+  
+  --fastest-lap: #34d399;
+  --slowest-lap: #fb7185;
+  
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Base Reset & Layout */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--bg-primary);
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.15) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(139, 92, 246, 0.15) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(16, 185, 129, 0.1) 0px, transparent 50%),
+    linear-gradient(180deg, #090d16 0%, #0f172a 100%);
+  font-family: var(--font-sans);
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 24px 16px;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Background Ambient Orbs */
+.ambient-glow {
+  position: fixed;
+  width: 480px;
+  height: 480px;
+  border-radius: 50%;
+  filter: blur(100px);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.5;
+  animation: floatOrb 12s ease-in-out infinite alternate;
+}
+
+.ambient-glow-1 {
+  top: 10%;
+  left: 15%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.3) 0%, transparent 70%);
+}
+
+.ambient-glow-2 {
+  bottom: 10%;
+  right: 15%;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.25) 0%, transparent 70%);
+  animation-duration: 16s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes floatOrb {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(30px, 40px) scale(1.1); }
+  100% { transform: translate(-20px, 20px) scale(0.95); }
+}
+
+/* Main Container Card */
+.stopwatch-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 460px;
+  background: var(--card-bg);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--card-border);
+  border-radius: 32px;
+  padding: 36px 28px 32px;
+  box-shadow: 
+    0 20px 40px -15px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.15);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.stopwatch-card.active {
+  border-color: var(--card-border-glow);
+  box-shadow: 
+    0 24px 50px -12px rgba(0, 0, 0, 0.7),
+    0 0 35px -5px var(--accent-glow),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+/* Header & Status Indicator */
+.card-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.app-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.app-title svg {
+  width: 18px;
+  height: 18px;
+  color: var(--primary-accent);
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  transition: all 0.3s ease;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  transition: all 0.3s ease;
+}
+
+.stopwatch-card.active .status-badge {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: #34d399;
+}
+
+.stopwatch-card.active .status-dot {
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+  animation: pulseDot 1.4s infinite;
+}
+
+.stopwatch-card.paused .status-badge {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.3);
+  color: #fbbf24;
+}
+
+.stopwatch-card.paused .status-dot {
+  background: #f59e0b;
+  box-shadow: 0 0 8px #f59e0b;
+}
+
+@keyframes pulseDot {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35); opacity: 0.6; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Dial & Circular Presentation */
+.display-wrapper {
+  position: relative;
+  width: 270px;
+  height: 270px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.03) 0%, rgba(15, 23, 42, 0.4) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 
+    inset 0 4px 20px rgba(0, 0, 0, 0.4),
+    0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.glow-ring {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  pointer-events: none;
+  transition: all 0.4s ease;
+}
+
+.stopwatch-card.active .glow-ring {
+  border-color: rgba(56, 189, 248, 0.4);
+  box-shadow: 0 0 25px rgba(56, 189, 248, 0.25);
+  animation: rotateBorder 6s linear infinite;
+}
+
+@keyframes rotateBorder {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Time Digits Display */
+.time-display {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.time-segment {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.time-value {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  min-width: 54px;
+  text-align: center;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  transition: color 0.3s ease;
+}
+
+.time-value.ms {
+  font-size: 2.2rem;
+  color: var(--primary-accent);
+  min-width: 44px;
+}
+
+.stopwatch-card.active .time-value {
+  text-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+}
+
+.stopwatch-card.active .time-value.ms {
+  text-shadow: 0 0 15px rgba(56, 189, 248, 0.5);
+}
+
+.time-colon {
+  font-size: 2.5rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text-dim);
+  margin: 0 3px;
+  padding-bottom: 4px;
+}
+
+.time-dot {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--primary-accent);
+  margin: 0 2px;
+  opacity: 0.8;
+}
+
+/* Time Sub-labels (MIN, SEC, MS) */
+.time-labels {
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+  margin-top: 10px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+/* Controls Grid */
+.controls-container {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.controls-main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+}
+
+.controls-secondary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+}
+
+/* Buttons Styling */
+button {
+  border: none;
+  outline: none;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 14px 20px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  user-select: none;
+  position: relative;
+  overflow: hidden;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--primary-accent);
+  outline-offset: 3px;
+}
+
+button svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.2s ease;
+}
+
+button:hover svg {
+  transform: scale(1.1);
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+/* Button Variants */
+.btn-start {
+  background: var(--btn-start-bg);
+  color: #ffffff;
+  box-shadow: 0 4px 16px var(--btn-start-glow);
+}
+
+.btn-start:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 6px 20px var(--btn-start-glow);
+}
+
+.btn-stop {
+  background: var(--btn-stop-bg);
+  color: #ffffff;
+  box-shadow: 0 4px 16px var(--btn-stop-glow);
+}
+
+.btn-stop:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 6px 20px var(--btn-stop-glow);
+}
+
+.btn-lap {
+  background: var(--btn-lap-bg);
+  border: 1px solid var(--btn-lap-border);
+  color: var(--text-main);
+  backdrop-filter: blur(8px);
+}
+
+.btn-lap:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+.btn-reset {
+  background: var(--btn-reset-bg);
+  border: 1px solid var(--btn-reset-border);
+  color: var(--text-muted);
+  backdrop-filter: blur(8px);
+}
+
+.btn-reset:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* Laps Section */
+.laps-container {
+  width: 100%;
+  max-height: 175px;
+  overflow-y: auto;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.laps-container::-webkit-scrollbar {
+  width: 5px;
+}
+
+.laps-container::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+
+.lap-empty-state {
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  padding: 8px 0;
+}
+
+.lap-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  animation: slideInLap 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lap-item.fastest {
+  color: var(--fastest-lap);
+  background: rgba(52, 211, 153, 0.07);
+  border-color: rgba(52, 211, 153, 0.25);
+}
+
+.lap-item.slowest {
+  color: var(--slowest-lap);
+  background: rgba(251, 113, 133, 0.07);
+  border-color: rgba(251, 113, 133, 0.25);
+}
+
+.lap-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.lap-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.lap-item.fastest .lap-badge {
+  background: rgba(52, 211, 153, 0.2);
+  color: var(--fastest-lap);
+}
+
+.lap-item.slowest .lap-badge {
+  background: rgba(251, 113, 133, 0.2);
+  color: var(--slowest-lap);
+}
+
+@keyframes slideInLap {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Keyboard Hints */
+.shortcuts-hint {
+  display: flex;
+  gap: 16px;
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  margin-top: -6px;
+}
+
+.shortcut-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.kbd {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+/* Mobile responsiveness */
+@media (max-width: 480px) {
+  body {
+    padding: 16px 12px;
+  }
+  
+  .stopwatch-card {
+    padding: 28px 18px 24px;
+    border-radius: 26px;
+    gap: 22px;
+  }
+  
+  .display-wrapper {
+    width: 230px;
+    height: 230px;
+  }
+  
+  .time-value {
+    font-size: 2.4rem;
+    min-width: 44px;
+  }
+  
+  .time-value.ms {
+    font-size: 1.8rem;
+    min-width: 36px;
+  }
+  
+  .time-colon {
+    font-size: 2rem;
+  }
+  
+  button {
+    padding: 12px 14px;
+    font-size: 0.88rem;
+  }
+}
